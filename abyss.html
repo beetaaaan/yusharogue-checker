@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172033">
+<title>勇者ローグ 属性チェッカー - 果ての深淵（全体色）</title>
+<script src="./monsters.js"></script><script src="./abyss-data.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2638;--panel2:#243248;--text:#eef3fb;--muted:#a9b7ca;--line:#35445b;--accent:#79b8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:22px 14px}
+main{max-width:1100px;margin:auto}h1{font-size:1.5rem;margin:0 0 7px}.sub{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:13px 0}
+h2{font-size:1.04rem;margin:0 0 11px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.nav a,.reset{border:1px solid #65758d;background:transparent;color:var(--text);border-radius:9px;padding:8px 11px;text-decoration:none;display:inline-block}.nav a.active{background:#24578b;border-color:var(--accent)}
+.attrs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.attr{border:2px solid var(--c);border-radius:10px;padding:10px 4px;background:var(--panel2);color:var(--text);font:inherit;font-weight:750;cursor:pointer}.attr[aria-pressed=true]{background:color-mix(in srgb,var(--c) 28%,var(--panel2));box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent)}
+.muted{color:var(--muted);font-size:.84rem;line-height:1.6}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.count{background:#24578b;color:#eaf4ff;padding:5px 10px;border-radius:999px;font-size:.85rem;font-weight:700}
+.legend{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.legend span{font-size:.8rem;padding:4px 8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--c) 78%,#fff);background:color-mix(in srgb,var(--c) 42%,var(--panel2))}
+input{width:100%;margin:12px 0 0;padding:11px;border-radius:9px;border:1px solid #52627a;background:#111c2c;color:var(--text);font:inherit}
+.floor{border:1px solid var(--line);border-radius:11px;margin-top:10px;overflow:hidden}.floor-head{background:#202e43;padding:9px 12px;font-weight:750;display:flex;justify-content:space-between;align-items:center}.moblist{display:flex;flex-wrap:wrap;gap:7px;padding:11px}
+.mob{position:relative;display:inline-flex;align-items:center;min-height:36px;padding:7px 10px;border:1px solid #465872;border-radius:8px;background:var(--panel2);font-size:.9rem;line-height:1.3}
+.mob.hit{border-color:#d5dce8;font-weight:650}.mob[hidden]{display:none}
+.empty{padding:14px;color:var(--muted);font-size:.9rem}.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:.8rem;line-height:1.6;margin:17px 2px}a{color:var(--accent)}
+@media(max-width:560px){body{padding:16px 9px}.panel{padding:13px}.attrs{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.attr{padding:10px 3px}.moblist{gap:6px;padding:9px}.mob{font-size:.84rem;padding:7px 8px}}
+</style>
+</head>
+<body><main>
+<h1>勇者ローグ 属性チェッカー</h1>
+<p class="sub">果ての深淵のモンスター出現テーブルを、選択した弱点属性ごとに色分けします。</p>
+<nav class="nav"><a class="active" href="./abyss.html" aria-current="page">果ての深淵</a><a href="./index.html">対象外一覧</a><a href="./target.html">対象一覧</a></nav>
+<section class="panel">
+<h2>属性を選択（複数選択可）</h2>
+<div class="attrs" id="attrs"></div>
+<div class="legend" id="legend"></div>
+<p class="muted">選択した属性が弱点に含まれる敵は、モンスター名の背景全体を属性色で表示します。複数属性が弱点の場合は背景を分割して表示します。もう一度押すと解除できます。</p>
+<div class="actions"><span class="muted" id="selection">属性未選択</span><button class="reset" id="reset" type="button">選択をすべて解除</button></div>
+</section>
+<section class="panel">
+<div class="row"><h2>モンスター出現テーブル（ランダム生成フロア）</h2><span class="count" id="count">全19区分</span></div>
+<input id="search" type="search" placeholder="モンスター名・階層で絞り込み" aria-label="モンスター名・階層で絞り込み">
+<div id="floors"></div>
+<p class="muted" id="noresult" hidden>検索条件に一致するモンスターはいません。</p>
+</section>
+<footer>
+データ出典：<a href="https://wikiwiki.jp/yusharogue/ダンジョン/果ての深淵" target="_blank" rel="noopener">勇者ローグ Wiki「ダンジョン/果ての深淵」</a>（モンスター出現テーブル）および、既存の <a href="https://wikiwiki.jp/yusharogue/モンスター" target="_blank" rel="noopener">モンスター弱点データ</a>。<br>
+※対象となる属性は、既存チェッカーの弱点欄に記載された属性です。色が付かない敵は、現在選択中の属性が弱点欄にありません。<br>
+※このページは通常のランダム生成フロアの出現表を対象にしています。
+</footer>
+</main>
+<script>
+const floorsData = abyssFloors;
+const attributes=["炎","水","風","土","雷","闇","聖"];
+const colors={炎:"#ff5964",水:"#38aaff",風:"#38d98a",土:"#e6a04b",雷:"#ffd633",闇:"#b77aff",聖:"#ff9be8"};
+const weaknessMap=new Map(monsters);
+const selected=new Set();
+const attrsEl=document.getElementById("attrs"),legendEl=document.getElementById("legend"),floorsEl=document.getElementById("floors"),searchEl=document.getElementById("search");
+function render(){
+ attrsEl.replaceChildren();legendEl.replaceChildren();
+ attributes.forEach(a=>{
+  const b=document.createElement("button");b.type="button";b.className="attr";b.textContent=a+(selected.has(a)?" ✓":"");b.style.setProperty("--c",colors[a]);b.setAttribute("aria-pressed",String(selected.has(a)));
+  b.addEventListener("click",()=>{selected.has(a)?selected.delete(a):selected.add(a);render()});attrsEl.appendChild(b);
+  if(selected.has(a)){const tag=document.createElement("span");tag.textContent=a;tag.style.setProperty("--c",colors[a]);legendEl.appendChild(tag)}
+ });
+ document.getElementById("selection").textContent=selected.size?`選択中：${[...selected].join("・")}`:"属性未選択（全モンスターを通常表示）";
+ const q=searchEl.value.trim().toLocaleLowerCase("ja");floorsEl.replaceChildren();let shown=0;
+ floorsData.forEach(({floor,monsters:enemyNames})=>{
+  const matching=enemyNames.filter(n=>n.toLocaleLowerCase("ja").includes(q));
+  if(!matching.length)return;
+  shown++;
+  const section=document.createElement("section");section.className="floor";
+  const head=document.createElement("div");head.className="floor-head";head.textContent=floor+"F";
+  const num=document.createElement("span");num.className="muted";num.textContent=matching.length+"体";head.appendChild(num);section.appendChild(head);
+  const list=document.createElement("div");list.className="moblist";
+  matching.forEach(name=>{
+   const chip=document.createElement("span");chip.className="mob";chip.textContent=name;
+   const weaknesses=weaknessMap.get(name)??"";
+   const hits=[...selected].filter(a=>weaknesses.includes(a));
+   if(hits.length){
+    chip.classList.add("hit");chip.style.background=`linear-gradient(90deg,${hits.map((a,i)=>{const start=i/hits.length*100,end=(i+1)/hits.length*100;const color=`color-mix(in srgb, ${colors[a]} 58%, var(--panel2))`;return `${color} ${start}%, ${color} ${end}%`;}).join(",")})`;
+    chip.title="弱点："+hits.join("・");
+   }else if(selected.size){chip.title="選択中の属性は弱点欄にありません"}
+   list.appendChild(chip);
+  });
+  section.appendChild(list);floorsEl.appendChild(section);
+ });
+ document.getElementById("noresult").hidden=shown!==0;
+ document.getElementById("count").textContent=`${shown} / ${floorsData.length}区分`;
+}
+searchEl.addEventListener("input",render);
+document.getElementById("reset").addEventListener("click",()=>{selected.clear();searchEl.value="";render()});
+render();
+</script></body></html>
